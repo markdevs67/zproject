@@ -1,5 +1,5 @@
 -- Entry point: https://raw.githubusercontent.com/XxMarDdEvsZXsWu69/gagssssssnew/refs/heads/main/loader.lua
-local BASE_URL = "https://raw.githubusercontent.com/XxMarDdEvsZXsWu69/gagssssssnew/refs/heads/main"
+local BASE_URL = "https://raw.githubusercontent.com/markdevs67/zproject/refs/heads/main"
 
 local ok, result = pcall(function()
     local source = game:HttpGet(BASE_URL .. "/main.lua")

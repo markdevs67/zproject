@@ -1,6 +1,6 @@
 
 -- Every hosted dependency uses the same GitHub repository and branch.
-local BASE_URL = "https://raw.githubusercontent.com/XxMarDdEvsZXsWu69/gagssssssnew/refs/heads/main"
+local BASE_URL = "https://raw.githubusercontent.com/markdevs67/zproject/refs/heads/main"
 
 -- Keep the original compilation error so an outdated or malformed module
 -- cannot turn into an unhelpful "attempt to call a nil value".

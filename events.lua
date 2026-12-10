@@ -158,12 +158,14 @@ return {
         local Players = game:GetService("Players")
         tab2 = tab
         
-        createSection6(tab, "Christmas Shop")
+        createSection6(tab, "Christmas Seed Shop")
 
         local christmasAutoBuyEnabled = false
         local christmasTask = nil
+        local selectedChristmasSeeds = {}
         local jingleBellAutoBuyEnabled = false
         local jingleBellTask = nil
+        local selectedJingleBellItems = {}
 
         local function getEventShopStock()
             local success, data = pcall(function()
@@ -175,7 +177,91 @@ return {
             return data.EventShopStock
         end
 
-        local function buyChristmasStock(matchKind)
+        local function getChristmasSeedOptions()
+            return {
+                "Festive Festive Carrot",
+                "Festive Santa's Boot",
+                "Festive Merry Mistletoe",
+                "Festive Pinepuff",
+                "Festive Peppermint Stick",
+                "Festive Jinglepine",
+                "Festive Frostspice",
+                "Festive Nutcracker Grove",
+                "Festive North Star",
+            }
+        end
+
+        local christmasSeedDropdown = tab:CreateDropdown({
+            Name = "Select Christmas Seeds to Buy",
+            Options = getChristmasSeedOptions(),
+            CurrentOption = {},
+            MultipleOptions = true,
+            Flag = "selectedChristmasSeeds",
+            Callback = function(options)
+                table.clear(selectedChristmasSeeds)
+                for _, itemName in ipairs(options) do
+                    selectedChristmasSeeds[itemName] = true
+                end
+            end,
+        })
+
+        tab:CreateToggle({
+            Name = "Auto Buy Christmas Seed Shop",
+            CurrentValue = false,
+            Flag = "autoBuyChristmasSeedShop",
+            Callback = function(value)
+                christmasAutoBuyEnabled = value
+                if christmasAutoBuyEnabled then
+                    if christmasTask then
+                        return
+                    end
+                    christmasTask = task.spawn(function()
+                        while christmasAutoBuyEnabled do
+                            local success, result = pcall(function()
+                                buyChristmasStock("seed", selectedChristmasSeeds)
+                            end)
+                            if not success then
+                                warn("Auto Buy Christmas Seed Shop error:", result)
+                            end
+                            task.wait(2)
+                        end
+                        christmasTask = nil
+                    end)
+                else
+                    christmasAutoBuyEnabled = false
+                end
+            end,
+        })
+
+        createSection6(tab, "Jingle Bell Shop")
+
+
+        tab:CreateDropdown({
+            Name = "Select Jingle Bells Items to Buy",
+            Options = {
+                "Christmas Firework",
+                "Festive Wrapped Seed Pack",
+                "Ornament Sprinkler",
+                "Wrapped Crate",
+                "Merry Lamp",
+                "Glacier Egg",
+                "Bunch of Gifts",
+                "Wreath Walkway",
+                "Christmas Sprinkler",
+                "Snow Leopard",
+            },
+            CurrentOption = {},
+            MultipleOptions = true,
+            Flag = "selectedJingleBellItems",
+            Callback = function(options)
+                table.clear(selectedJingleBellItems)
+                for _, itemName in ipairs(options) do
+                    selectedJingleBellItems[itemName] = true
+                end
+            end,
+        })
+
+        local function buyChristmasStock(matchKind, selectedItems)
             local eventShopStock = getEventShopStock()
             if type(eventShopStock) ~= "table" then
                 return
@@ -197,7 +283,8 @@ return {
 
                 if matches and type(shopData) == "table" and type(shopData.Stocks) == "table" then
                     for itemName, itemData in pairs(shopData.Stocks) do
-                        if type(itemData) == "table" then
+                        if type(itemData) == "table"
+                            and (not selectedItems or selectedItems[tostring(itemName)]) then
                             local stock = tonumber(itemData.Stock) or 0
                             for count = 1, stock do
                                 game:GetService("ReplicatedStorage").GameEvents.BuyEventShopStock:FireServer(itemName, shopName)
@@ -208,34 +295,6 @@ return {
                 end
             end
         end
-
-        tab:CreateToggle({
-            Name = "Auto Buy Christmas Seed Shop",
-            CurrentValue = false,
-            Flag = "autoBuyChristmasSeedShop",
-            Callback = function(value)
-                christmasAutoBuyEnabled = value
-                if christmasAutoBuyEnabled then
-                    if christmasTask then
-                        return
-                    end
-                    christmasTask = task.spawn(function()
-                        while christmasAutoBuyEnabled do
-                            local success, result = pcall(function()
-                                buyChristmasStock("seed")
-                            end)
-                            if not success then
-                                warn("Auto Buy Christmas Seed Shop error:", result)
-                            end
-                            task.wait(2)
-                        end
-                        christmasTask = nil
-                    end)
-                else
-                    christmasAutoBuyEnabled = false
-                end
-            end,
-        })
 
         tab:CreateToggle({
             Name = "Auto Buy Jingle Bells Shop",
@@ -250,7 +309,7 @@ return {
                     jingleBellTask = task.spawn(function()
                         while jingleBellAutoBuyEnabled do
                             local success, result = pcall(function()
-                                buyChristmasStock("jingle")
+                                buyChristmasStock("jingle", selectedJingleBellItems)
                             end)
                             if not success then
                                 warn("Auto Buy Jingle Bells Shop error:", result)

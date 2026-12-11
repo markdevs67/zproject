@@ -177,6 +177,8 @@ return {
             return data.EventShopStock
         end
 
+        local buyChristmasStock
+
         local function getChristmasSeedOptions()
             return {
                 "Festive Festive Carrot",
@@ -261,12 +263,14 @@ return {
             end,
         })
 
-        local function buyChristmasStock(matchKind, selectedItems)
+        buyChristmasStock = function(matchKind, selectedItems)
             local eventShopStock = getEventShopStock()
             if type(eventShopStock) ~= "table" then
                 return
             end
 
+            local matchedShops = {}
+            local otherShops = {}
             for shopName, shopData in pairs(eventShopStock) do
                 local lowerShopName = string.lower(tostring(shopName))
                 local matches = false
@@ -281,19 +285,37 @@ return {
                         or lowerShopName:find("bell", 1, true) ~= nil
                 end
 
-                if matches and type(shopData) == "table" and type(shopData.Stocks) == "table" then
-                    for itemName, itemData in pairs(shopData.Stocks) do
-                        if type(itemData) == "table"
-                            and (not selectedItems or selectedItems[tostring(itemName)]) then
-                            local stock = tonumber(itemData.Stock) or 0
-                            for count = 1, stock do
-                                game:GetService("ReplicatedStorage").GameEvents.BuyEventShopStock:FireServer(itemName, shopName)
-                                task.wait(0.15)
+                local shop = {Name = shopName, Data = shopData}
+                table.insert(matches and matchedShops or otherShops, shop)
+            end
+
+            local purchasedItems = {}
+            local function buySelectedStock(shops)
+                for _, shop in ipairs(shops) do
+                    local shopName = shop.Name
+                    local shopData = shop.Data
+                    if type(shopData) == "table" and type(shopData.Stocks) == "table" then
+                        for itemName, itemData in pairs(shopData.Stocks) do
+                            local itemKey = tostring(itemName)
+                            if type(itemData) == "table"
+                                and (not selectedItems or selectedItems[itemKey])
+                                and not purchasedItems[itemKey] then
+                                local stock = tonumber(itemData.Stock) or 0
+                                if stock > 0 then
+                                    purchasedItems[itemKey] = true
+                                    for count = 1, stock do
+                                        game:GetService("ReplicatedStorage").GameEvents.BuyEventShopStock:FireServer(itemName, shopName)
+                                        task.wait(0.15)
+                                    end
+                                end
                             end
                         end
                     end
                 end
             end
+
+            buySelectedStock(matchedShops)
+            buySelectedStock(otherShops)
         end
 
         tab:CreateToggle({
